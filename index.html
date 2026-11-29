@@ -95,6 +95,8 @@ const NOTAS = {}; Object.entries(D.no || {}).forEach(([n, v]) => NOTAS[n] = v.sl
 const notasCambio = new Set();  // días cuyas notas has tocado
 const R = D.r || {};  // ⭐ días que te conviene pedir: [índice de inicio del puente, fin, cuántos pides]  // tipo de libre pedido o concedido (L26, L06…)  // horas del turno de cada día (si ya está nombrado)
 // Qué se puede tocar en cada modo
+// 📅 Turno previsto (aún no nombrado): el día se puede pedir, cambiar o apuntar notas igual que cualquier otro
+const PREV = n => !!(H[n] && H[n].split("|")[4] === "p");
 const PUEDE = {n: c => true, v: c => false, q: c => ".epf".includes(c), o: c => c === "l", p: c => ".f".includes(c), g: c => c === "l", h: c => ".epf".includes(c), a: c => "oep".includes(c), c: c => c !== "-"};
 const modos = D.m.map(m => ({k: m.k, n: m.n, ini: new Set(m.s), sel: new Set(m.s)}));
 let modo = modos.find(m => m.k === new URLSearchParams(location.search).get("k")) || modos[0];
@@ -127,7 +129,7 @@ function pinta() {
       if (c === "f") cls += " f";
       if (modo.k === "n") { if (n < 0 || n >= N) cls += " x"; }
       else if (c === "-" ) cls += " x";
-      else if (modo.k !== "v" && (!PUEDE[modo.k](c) || n <= hoyI || (modo.k === "p" && H[n])) && !modo.sel.has(n)
+      else if (modo.k !== "v" && (!PUEDE[modo.k](c) || n <= hoyI || (modo.k === "p" && H[n] && !PREV(n))) && !modo.sel.has(n)
                && !("oe".includes(c) && n > hoyI && "pc".includes(modo.k))) cls += " x";
       if (modo.sel.has(n)) cls += " sel";
       if (n === hoyI) cls += " hoy";
