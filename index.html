@@ -81,6 +81,17 @@ let D;
 const crudo = new URLSearchParams(location.search).get("d") || location.hash.slice(1).split("&")[0];
 try { D = JSON.parse(decodeURIComponent(escape(atob(crudo.replace(/-/g,"+").replace(/_/g,"/"))))); }
 catch (e) { document.body.innerHTML = "<p style='padding:20px'>No hay datos. Ábrelo desde el bot.</p>"; throw e; }
+// 🔒 Mi Copiloto parado (se acabó la prueba o el pago): el calendario no se abre, ni desde un botón antiguo
+if (D.v) {
+  const h_ = new Date(), hoyS = h_.getFullYear() + "-" + String(h_.getMonth() + 1).padStart(2, "0") + "-" + String(h_.getDate()).padStart(2, "0");
+  if (hoyS > D.v) {
+    document.body.innerHTML = "<div style='padding:28px;text-align:center;font-family:sans-serif'><div style='font-size:44px'>⏸</div>"
+      + "<h2>Tu Mi Copiloto está parado</h2><p>Se acabó tu prueba o tu suscripción, así que el calendario está bloqueado.</p>"
+      + "<p>Vuelve al bot y toca <b>💶 Ver cómo pagar</b> para seguir usándolo.</p></div>";
+    if (tg && tg.MainButton) { tg.MainButton.setText("Cerrar"); tg.MainButton.show(); tg.MainButton.onClick(() => tg.close()); }
+    throw new Error("parado");
+  }
+}
 const ini = new Date(D.i + "T12:00:00");
 const N = D.c.length;
 const fechaDe = n => { const x = new Date(ini); x.setDate(x.getDate() + n); return x; };
