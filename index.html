@@ -131,6 +131,7 @@ function pinta() {
       else if (c === "-" ) cls += " x";
       else if (modo.k !== "v" && (!PUEDE[modo.k](c) || n <= hoyI || (modo.k === "p" && H[n] && !PREV(n))) && !modo.sel.has(n)
                && !("oe".includes(c) && n > hoyI && "pc".includes(modo.k))) cls += " x";
+      if (D.t === "Mi Copiloto" && modo.k !== "n" && n > hoyI && (c === "l" || H[n])) cls = cls.replace(" x", "");  // se pueden tocar
       if (modo.sel.has(n)) cls += " sel";
       if (n === hoyI) cls += " hoy";
       if (R[n] && (modo.k === "p" || modo.k === "c")) cls += " r";
@@ -205,6 +206,36 @@ tira.addEventListener("click", ev => {
         if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
       });
     return;
+  }
+  // 🚍 Mi Copiloto: al tocar un día con turno se ve en grande (pasado o futuro) y qué puedes hacer con él;
+  // al tocar un libre que viene, se puede llevar a Cambia Libranza para cambiarlo
+  if (D.t === "Mi Copiloto" && tg && tg.showPopup && tg.sendData && modo.k !== "v" && !modo.sel.has(n)) {
+    if (cd === "l" && n > hoyI) {
+      tg.showPopup({title: `🔴 Libras el ${fmt(n)}`, message: "¿Quieres cambiar este libre con un compañero de tu estación? Te lo llevo a Cambia Libranza ya apuntado.",
+        buttons: [{id: "d", type: "default", text: "🤝 Cambiarlo en Cambia Libranza"}, {type: "cancel"}]},
+        id => { if (id === "d") tg.sendData(JSON.stringify({i: D.i, doy: n})); });
+      return;
+    }
+    if (H[n]) {
+      const [hs, lt, co, bu, pv] = H[n].split("|"), [ln, tn] = (lt || "/").split("/");
+      let txt = (ln ? "Línea " + ln.replace(/^0+/, "") : "") + (tn ? " · Turno " + tn.replace(/^0+/, "") : "") + "\n"
+        + (hs === "?" ? "" : hs.split("+").map((x, i) => (hs.includes("+") ? (i ? "2ª parte: " : "1ª parte: ") : "🕐 ") + x.replace("-", " a ")).join("\n"))
+        + (bu ? "\n🚌 Autobús: " + bu.split(",").join(" y ") : "")
+        + (co ? "\n🚍 Coche del cuadro: " + co.split(",").join(" y ") : "")
+        + ((NOTAS[n] || []).length ? "\n📝 " + NOTAS[n].join(" · ") : "")
+        + (pv === "p" ? "\n📅 Previsto: aún no nombrado." : "");
+      if (txt.length > 250) txt = txt.slice(0, 247) + "…";
+      const bts = [];
+      if (PUEDE[modo.k] && PUEDE[modo.k](cd) && n > hoyI && !(modo.k === "p" && !PREV(n))) bts.push({id: "s", type: "default", text: modo.k === "p" ? "📌 Marcarlo para pedir" : modo.k === "c" ? "🤝 Ver quién libra ese día" : "✔️ Elegirlo"});
+      if (n >= hoyI) bts.push({id: "t", type: "default", text: "🔁 Cambiar el turno"});
+      bts.push({type: "close"});
+      tg.showPopup({title: (n < hoyI ? "Hiciste el " : n === hoyI ? "Hoy, " : "Tu turno del ") + fmt(n), message: txt, buttons: bts.slice(0, 3)},
+        id => {
+          if (id === "t") tg.sendData(JSON.stringify({i: D.i, turno: n}));
+          if (id === "s") { modo.sel.add(n); el.classList.add("sel"); cuenta(); if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged(); }
+        });
+      return;
+    }
   }
   if ((modo.k === "v" || el.classList.contains("x")) && !el.classList.contains("sel")) {
     if (H[n]) {  // día con turno: se enseña qué hiciste (o harás)
