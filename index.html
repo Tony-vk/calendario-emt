@@ -22,7 +22,7 @@ body{margin:0;font-family:-apple-system,Roboto,"Segoe UI",sans-serif;background:
 .sem{text-align:center;font-size:12px;color:var(--sub);padding:3px 0}
 .d{aspect-ratio:1/1;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;
 background:var(--sec);position:relative}
-.d{flex-direction:column;line-height:1.05}.d.con{font-size:13px;aspect-ratio:auto;min-height:100%;padding:3px 1px}.hr{font-size:8px;font-weight:500;opacity:.9;margin-top:1px;text-align:center;line-height:1.15;white-space:nowrap;overflow:hidden;max-width:100%;letter-spacing:-.2px}.hr b{font-weight:700}.pt{display:block;font-size:7px;color:#A32D2D;font-weight:700;letter-spacing:.2px}
+.d{flex-direction:column;touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer;line-height:1.05}.d.con{font-size:13px;aspect-ratio:auto;min-height:100%;padding:3px 1px}.hr{font-size:8px;font-weight:500;opacity:.9;margin-top:1px;text-align:center;line-height:1.15;white-space:nowrap;overflow:hidden;max-width:100%;letter-spacing:-.2px}.hr b{font-weight:700}.pt{display:block;font-size:7px;color:#A32D2D;font-weight:700;letter-spacing:.2px}
 .d.x{opacity:.5}.d.x.con{opacity:.8}.d.l{background:#E24B4A;color:#fff}.d.v{background:#378ADD;color:#fff}.d.o{background:#639922;color:#fff}
 .d.w{box-shadow:inset 4px 0 0 #E24B4A}.ti{display:block;font-size:9px;font-weight:700;letter-spacing:.2px}
 .d.r::before{content:"⭐";position:absolute;top:0;left:2px;font-size:9px}
@@ -74,6 +74,23 @@ font-size:16px;font-weight:600}
    {t: título, i: "aaaa-mm-dd" primer día, c: un carácter por día desde i, m: [{k, n, s:[índices elegidos]}]}
    c: "." trabajas · "l" libras · "v" vacaciones · "o" concedido · "e" en espera · "p" pendiente · "f" festivo · "-" no se puede */
 const tg = window.Telegram ? Telegram.WebApp : null;
+// 🪟 Ventanitas de Telegram a prueba de fallos: si la anterior aún se está cerrando (pasa en el ordenador), lo reintenta;
+// si Telegram no puede abrirla, la enseña en el propio calendario. Así ningún toque se pierde.
+let popAbierto = false;
+function popup(p, cb, intento = 0) {
+  const t = String(p.title || "").slice(0, 64), m = String(p.message || "");
+  const pp = {title: t, message: m.length > 250 ? m.slice(0, 247) + "…" : m, buttons: (p.buttons || [{type: "ok"}]).slice(0, 3)};
+  if (popAbierto && intento < 6) { setTimeout(() => popup(p, cb, intento + 1), 150); return; }
+  try {
+    popAbierto = true;
+    tg.showPopup(pp, id => { popAbierto = false; if (cb) cb(id); });
+  } catch (e) {
+    popAbierto = false;
+    if (intento < 4) { setTimeout(() => popup(p, cb, intento + 1), 200); return; }
+    const av = document.getElementById("aviso"); if (av) av.textContent = t + " · " + m;
+    try { tg.showAlert(t + "\n" + m); } catch (_) {}
+  }
+}
 if (tg) { tg.ready(); tg.expand(); }
 const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 let D;
@@ -189,14 +206,14 @@ tira.addEventListener("click", ev => {
   // 📎 Día con la petición sellada de un cambio: verla
   const KI = D.ki || {};  // «Cambio de turno con Luis (nº 67890)»
   if (K[n] === "s" && tg && tg.showPopup && tg.sendData) {
-    tg.showPopup({title: `📎 Cambio del ${fmt(n)}`, message: (KI[n] ? KI[n] + ".\n" : "") + "Tienes guardada la petición sellada de este cambio.",
+    popup({title: `📎 Cambio del ${fmt(n)}`, message: (KI[n] ? KI[n] + ".\n" : "") + "Tienes guardada la petición sellada de este cambio.",
       buttons: [{id: "v", type: "default", text: "📎 Ver la petición"}].concat(D.t === "Mi Copiloto" ? [{id: "q", type: "destructive", text: "🗑 Quitar"}] : []).concat([{type: "cancel"}])},
       id => { if (id === "v") tg.sendData(JSON.stringify({i: D.i, ver: n})); if (id === "q") tg.sendData(JSON.stringify({i: D.i, quita: n})); });
     return;
   }
   // 🔁 Cambio ya cerrado con un compañero: con quién y de qué
   if (K[n] === "h" && (KI[n] || D.t === "Mi Copiloto") && tg && tg.showPopup && tg.sendData) {
-    tg.showPopup({title: `🔁 Cambio del ${fmt(n)}`, message: (KI[n] ? KI[n] + ".\nLa petición sellada, cuando te la manden, se guarda aquí." : "Tienes un cambio este día."),
+    popup({title: `🔁 Cambio del ${fmt(n)}`, message: (KI[n] ? KI[n] + ".\nLa petición sellada, cuando te la manden, se guarda aquí." : "Tienes un cambio este día."),
       buttons: [{type: "ok"}].concat(D.t === "Mi Copiloto" ? [{id: "q", type: "destructive", text: "🗑 Quitar"}] : [])},
       id => { if (id === "q") tg.sendData(JSON.stringify({i: D.i, quita: n})); });
     return;
@@ -207,7 +224,7 @@ tira.addEventListener("click", ev => {
     const bts = [{id: "c", type: "default", text: "🤝 Cambiar con compañero"}];
     if (cd === "o") bts.push({id: "a", type: "destructive", text: "🗑 Anularlo"});
     bts.push({type: "cancel"});
-    tg.showPopup({title: cd === "o" ? `✅ Concedido el ${fmt(n)}${ti}` : `⏳ En espera el ${fmt(n)}${ti}`,
+    popup({title: cd === "o" ? `✅ Concedido el ${fmt(n)}${ti}` : `⏳ En espera el ${fmt(n)}${ti}`,
       message: cd === "o" ? "Lo puedes cambiar con un compañero o anularlo (el libre vuelve a quedar disponible)."
                           : "Mientras esperas, puedes buscar a un compañero que te lo cambie.", buttons: bts},
       id => {
@@ -222,7 +239,7 @@ tira.addEventListener("click", ev => {
   // al tocar un libre que viene, se puede llevar a Cambia Libranza para cambiarlo
   if (D.t === "Mi Copiloto" && tg && tg.showPopup && tg.sendData && modo.k !== "v" && !modo.sel.has(n)) {
     if (cd === "l" && n > hoyI) {
-      tg.showPopup({title: `🔴 Libras el ${fmt(n)}`, message: "¿Quieres cambiar este libre con un compañero de tu estación? Te lo llevo a Cambia Libranza ya apuntado.",
+      popup({title: `🔴 Libras el ${fmt(n)}`, message: "¿Quieres cambiar este libre con un compañero de tu estación? Te lo llevo a Cambia Libranza ya apuntado.",
         buttons: [{id: "d", type: "default", text: "🤝 Cambiarlo en Cambia Libranza"}, {type: "cancel"}]},
         id => { if (id === "d") tg.sendData(JSON.stringify({i: D.i, doy: n})); });
       return;
@@ -240,7 +257,7 @@ tira.addEventListener("click", ev => {
       if (PUEDE[modo.k] && PUEDE[modo.k](cd) && n > hoyI && !(modo.k === "p" && !PREV(n))) bts.push({id: "s", type: "default", text: modo.k === "p" ? "📌 Marcarlo para pedir" : modo.k === "c" ? "🤝 Ver quién libra ese día" : "✔️ Elegirlo"});
       if (n >= hoyI) bts.push({id: "t", type: "default", text: "🔁 Cambiar el turno"});
       bts.push({type: "close"});
-      tg.showPopup({title: (n < hoyI ? "Hiciste el " : n === hoyI ? "Hoy, " : "Tu turno del ") + fmt(n), message: txt, buttons: bts.slice(0, 3)},
+      popup({title: (n < hoyI ? "Hiciste el " : n === hoyI ? "Hoy, " : "Tu turno del ") + fmt(n), message: txt, buttons: bts.slice(0, 3)},
         id => {
           if (id === "t") tg.sendData(JSON.stringify({i: D.i, turno: n}));
           if (id === "s") { modo.sel.add(n); el.classList.add("sel"); cuenta(); if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged(); }
@@ -263,7 +280,7 @@ tira.addEventListener("click", ev => {
   }
   if (R[n] && !modo.sel.has(n) && (modo.k === "p" || modo.k === "c") && tg && tg.showPopup) {
     const [a, b, k] = R[n], largo = b - a + 1;
-    tg.showPopup({title: "⭐ Te conviene pedirlo",
+    popup({title: "⭐ Te conviene pedirlo",
       message: `Pidiendo ${k > 1 ? k + " días (este y los siguientes)" : "solo este"} libras del ${fmt(a)} al ${fmt(b)}: ${largo} días seguidos.`,
       buttons: [{id: "p", type: "default", text: "📌 Pedir por generado"}, {id: "c", type: "default", text: "🤝 Cambiar con compañero"}, {type: "cancel"}]},
       id => {
