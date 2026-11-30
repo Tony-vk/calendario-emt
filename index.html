@@ -240,7 +240,7 @@ tira.addEventListener("click", ev => {
   if (D.t === "Mi Copiloto" && tg && tg.showPopup && tg.sendData && modo.k !== "v" && !modo.sel.has(n)) {
     if (cd === "l" && n > hoyI) {
       popup({title: `🔴 Libras el ${fmt(n)}`, message: "¿Quieres cambiar este libre con un compañero de tu estación? Te lo llevo a Cambia Libranza ya apuntado.",
-        buttons: [{id: "d", type: "default", text: "🤝 Cambiarlo en Cambia Libranza"}, {type: "cancel"}]},
+        buttons: [{id: "d", type: "default", text: "🤝 Cambiarlo"}, {type: "cancel"}]},
         id => { if (id === "d") tg.sendData(JSON.stringify({i: D.i, doy: n})); });
       return;
     }
