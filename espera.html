@@ -31,7 +31,10 @@ font-size:17px;font-weight:600;background:#f2f2f2;color:#111;position:relative;c
 .ley i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .act{font-size:12px;color:var(--sub);text-align:center;margin:12px 12px 30px}
 #mis{margin:12px 12px 0;padding:10px 12px;background:var(--sec);border-radius:12px;font-size:14px;display:none}
-#mis b{font-size:15px}
+#mis .fila{display:flex;justify-content:space-between;padding:5px 0;border-top:1px solid rgba(128,128,128,.25)}
+#mis .fila:first-of-type{border-top:0}#mis h4{margin:0 0 6px;font-size:15px}
+.intro{font-size:13px;color:var(--sub);text-align:center;margin:6px 16px 0;line-height:1.35}.intro b{color:var(--tx)}
+.ley h4{margin:0 0 4px;font-size:14px;color:var(--tx)}
 #hoja{display:none;position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-radius:16px 16px 0 0;
 box-shadow:0 -4px 20px rgba(0,0,0,.25);padding:16px 16px 22px;z-index:5}
 #hoja h3{margin:0 0 8px;font-size:18px}#hoja p{margin:6px 0;font-size:15px}
@@ -39,17 +42,19 @@ box-shadow:0 -4px 20px rgba(0,0,0,.25);padding:16px 16px 22px;z-index:5}
 #ver{background:var(--btn);color:var(--btx)}#cer{background:var(--sec);color:var(--tx)}
 </style></head><body>
 <div id="tit"></div>
+<div class="intro">Los días que se pueden pedir y los que tienen lista de espera, según el calendario que manda tu estación. <b>Toca un día</b> para ver qué significa y quién está en lista.</div>
 <div class="tabs"><div class="tab" id="tM">🌅 Mañana</div><div class="tab" id="tT">🌇 Tarde</div></div>
 <div class="cab"><span class="fl" id="ant">‹</span><b id="mesT"></b><span class="fl" id="sig">›</span></div>
 <div class="g" id="cal"></div>
 <div id="mis"></div>
-<div class="ley">
+<div class="ley"><h4>Qué significa cada color</h4>
 <div><i style="background:#000;box-shadow:0 0 0 1px #888"></i>Completo, con lista de espera (RESTO y L06-L26)</div>
 <div><i style="background:#2f9be0"></i>Cupo completo para RESTO (sin lista por LC1-L06-L26)</div>
 <div><i style="background:#a3a3a3"></i>Cupo completo por L06-L26 (sin lista por RESTO)</div>
 <div><i style="background:#E24B4A"></i>Festivo: no se pide por libre generado</div>
 <div><i style="background:#f2f2f2;border:1px solid var(--sub)"></i>Sin lista de espera (no garantiza hueco)</div>
-<div><span style="font-size:10px;font-weight:700">5</span>&nbsp; compañeros en lista ese día · <span class="yo" style="display:inline">3º</span> tu puesto</div>
+<div style="margin-top:6px"><b style="font-size:11px">5</b>&nbsp; el número pequeño de arriba: cuántos compañeros hay en lista ese día</div>
+<div><span class="yo" style="display:inline">3º</span>&nbsp; tu puesto, si estás en la lista</div>
 </div>
 <div class="act" id="act"></div>
 <div id="hoja"><h3 id="hT"></h3><div id="hC"></div><button id="ver">📋 Ver la lista de este día</button><button id="cer">Cerrar</button></div>
@@ -108,9 +113,10 @@ function pinta() {
   const m = document.getElementById("mis");
   if ((D.yo || []).length) {
     m.style.display = "block";
-    const todos = (D.yo || []).slice(0, 8).map(x => { const f = new Date(ini.getTime() + x[0] * 86400000);
-      return f.getDate() + "/" + (f.getMonth() + 1) + ": <b>" + x[1] + "º</b> (" + x[2] + ", " + (x[4] === "M" ? "mañana" : "tarde") + ")"; });
-    m.innerHTML = "📋 <b>Dónde estás tú</b><br>" + todos.join(" · ");
+    const todos = (D.yo || []).slice(0, 12).map(x => { const f = new Date(ini.getTime() + x[0] * 86400000);
+      return "<div class='fila'><span>" + DIAS[f.getDay()].slice(0, 3) + " " + f.getDate() + "/" + (f.getMonth() + 1)
+        + " · " + x[2] + " · " + (x[4] === "M" ? "mañana" : "tarde") + "</span><b>" + x[1] + "º</b></div>"; });
+    m.innerHTML = "<h4>📋 Tu puesto en las listas de espera</h4>" + todos.join("");
   }
 }
 document.getElementById("tM").onclick = () => { pr = "M"; pinta(); };
